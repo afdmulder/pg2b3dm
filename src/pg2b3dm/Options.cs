@@ -87,4 +87,10 @@ public class Options
 
     [Option("subdivision", Required=false, Default=SubdivisionScheme.QUADTREE, HelpText = "Subdivision schema QUADTREE/OCTREE" )]
     public SubdivisionScheme subdivisionScheme { get; set; }
+
+     [Option("labels",
+        Required = false,
+        Default = "labels",
+        HelpText = "Column containing surface labels")]
+    public string LabelsColumn { get; set; }   
 }

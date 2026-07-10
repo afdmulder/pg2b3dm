@@ -8,54 +8,90 @@ using SharpGLTF.Schema2;
 
 namespace SharpGLTF.Geometry;
 
-[System.Diagnostics.DebuggerDisplay("𝐂:{Color} 𝐔𝐕:{TexCoord}")]
+[System.Diagnostics.DebuggerDisplay("Feature:{FeatureId} Surface:{SurfaceId}")]
 public struct VertexWithFeatureId : IVertexCustom
 {
-    public static implicit operator VertexWithFeatureId(float batchId)
+    public const string FEATUREID_ATTR = "_FEATURE_ID_0";
+    public const string SURFACEID_ATTR = "_SURFACEID";
+
+    public float FeatureId;
+    public float SurfaceId;
+
+    public VertexWithFeatureId(float featureId, float surfaceId)
     {
-        return new VertexWithFeatureId(batchId);
+        FeatureId = featureId;
+        SurfaceId = surfaceId;
+
+        //Console.WriteLine(
+        //    $"Feature={FeatureId}  Surface={SurfaceId}");
     }
 
-    public VertexWithFeatureId(float batchId)
+    public static implicit operator VertexWithFeatureId(float featureId)
     {
-        BatchId = batchId;
+        return new VertexWithFeatureId(featureId, 0);
     }
 
-    public const string CUSTOMATTRIBUTENAME = "_FEATURE_ID_0";
-
-    public float BatchId;
-
-    IEnumerable<KeyValuePair<string, AttributeFormat>> IVertexReflection.GetEncodingAttributes()
+    IEnumerable<KeyValuePair<string, AttributeFormat>>
+        IVertexReflection.GetEncodingAttributes()
     {
-        yield return new KeyValuePair<string, AttributeFormat>(CUSTOMATTRIBUTENAME, new AttributeFormat(DimensionType.SCALAR));
-    }
+        yield return new KeyValuePair<string, AttributeFormat>(
+            FEATUREID_ATTR,
+            new AttributeFormat(DimensionType.SCALAR)
+        );
 
+        yield return new KeyValuePair<string, AttributeFormat>(
+            SURFACEID_ATTR,
+            new AttributeFormat(DimensionType.SCALAR)
+        );
+    }
 
     public int MaxColors => 0;
-
     public int MaxTextCoords => 0;
 
-    public IEnumerable<string> CustomAttributes => throw new NotImplementedException();
+    public IEnumerable<string> CustomAttributes =>
+        throw new NotImplementedException();
 
     public void SetColor(int setIndex, Vector4 color) { }
 
     public void SetTexCoord(int setIndex, Vector2 coord) { }
 
-    public Vector4 GetColor(int index) { throw new ArgumentOutOfRangeException(nameof(index)); }
+    public Vector4 GetColor(int index)
+    {
+        throw new ArgumentOutOfRangeException(nameof(index));
+    }
 
-    public Vector2 GetTexCoord(int index) { throw new ArgumentOutOfRangeException(nameof(index)); }
+    public Vector2 GetTexCoord(int index)
+    {
+        throw new ArgumentOutOfRangeException(nameof(index));
+    }
 
     public void Validate() { }
 
     public object GetCustomAttribute(string attributeName)
     {
-        return attributeName == CUSTOMATTRIBUTENAME ? (Object)BatchId : null;
+        if (attributeName == FEATUREID_ATTR)
+            return FeatureId;
+
+        if (attributeName == SURFACEID_ATTR)
+            return SurfaceId;
+
+        return null;
     }
 
-    public bool TryGetCustomAttribute(string attribute, out object value)
+    public bool TryGetCustomAttribute(string attributeName, out object value)
     {
-        if (attribute != CUSTOMATTRIBUTENAME) { value = null; return false; }
-        value = BatchId; return true;
+        if (attributeName == FEATUREID_ATTR) {
+            value = FeatureId;
+            return true;
+        }
+
+        if (attributeName == SURFACEID_ATTR) {
+            value = SurfaceId;
+            return true;
+        }
+
+        value = null;
+        return false;
     }
 
     public void SetCustomAttribute(string attributeName, object value)

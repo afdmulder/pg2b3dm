@@ -40,75 +40,87 @@ public static class GeometryProcessor
         }
     }
 
-    public static List<Triangle> GetTriangles(Geometry geometry, int batchId, double[] translation = null, double[] scale = null, ShaderColors shadercolors = null, float? radius = null, string textureMapping = "", string geometryProperties = "", byte[] textureImageData = null, string textureMimeType = "", List<GeometryTexture> textures = null)
+    public static List<Triangle> GetTriangles(Geometry geometry, int batchId, double[] translation = null, double[] scale = null, ShaderColors shadercolors = null, float? radius = null, string textureMapping = "", string geometryProperties = "", byte[] textureImageData = null, string textureMimeType = "", List<GeometryTexture> textures = null,  string labels = null)
     {
         var r = radius.HasValue ? radius.Value : (float)1.0f;
 
         var textureSets = GetTextureSets(textureMapping, textureImageData, textureMimeType, textures);
         if (CanUseTextureMapping(geometry, textureSets)) {
-            var texturedTriangles = GetTexturedTriangles(geometry, batchId, translation, scale, geometryProperties, textureSets);
+            var texturedTriangles = GetTexturedTriangles(geometry, batchId, translation, scale, geometryProperties, textureSets, labels);
             if (texturedTriangles.Count > 0) {
                 return texturedTriangles;
             }
         }
+        
 
-        if (geometry is MultiPolygon || geometry is MultiLineString || geometry is PolyhedralSurface)
-        {
-            if(shadercolors != null)
-            {
-                var numberOfGeometries = Count(geometry);
 
-                if (numberOfGeometries == shadercolors.Count()) {
-                    return GetTrianglesForMultiGeometries(geometry, batchId, translation, scale, shadercolors, r, numberOfGeometries);
-                }
-            }
-        }
-
-        List<Polygon> geometries;
 
         switch (geometry)
         {
             case LineString lineString:
-                geometries = GetTrianglesFromLines(lineString, r, translation, scale);
-                break;
+                return BuildTrianglesFromPolygons(
+                    GetTrianglesFromLines(lineString, r, translation, scale),
+                    batchId,
+                    0);
+
             case MultiLineString multiLineString:
-                geometries = GetTrianglesFromLines(multiLineString, r, translation, scale);
-                break;
+                return BuildTrianglesFromPolygons(
+                    GetTrianglesFromLines(multiLineString, r, translation, scale),
+                    batchId,
+                    0);
+
             case Polygon:
             case MultiPolygon:
             case PolyhedralSurface:
-                geometries = GetTrianglesFromPolygons(geometry, translation);
-                break;
+                return GetTrianglesFromPolygonGeometry(
+                    geometry,
+                    batchId,
+                    translation,
+                    scale,
+                    shadercolors,
+                    labels);
+
             case Tin tin:
-                var nmp = new PolyhedralSurface(tin.Geometries.Select(t => new Polygon(t.ExteriorRing.Points)));
-                geometries = GetTrianglesFromPolygons(nmp, translation);
-                break;
+
+                var surface = new PolyhedralSurface(
+                    tin.Geometries.Select(t => new Polygon(t.ExteriorRing.Points)));
+
+                return GetTrianglesFromPolygonGeometry(
+                    surface,
+                    batchId,
+                    translation,
+                    scale,
+                    shadercolors,
+                    labels);
+
             default:
                 throw new NotSupportedException($"Geometry type {geometry.GeometryType} is not supported");
         }
-
-        var result = GetTriangles(batchId, shadercolors, geometries);
-
-        return result;
     }
 
-    private static List<Triangle> GetTrianglesForMultiGeometries(Geometry geometry, int batchId, double[] translation, double[] scale, ShaderColors shadercolors, float? radius, int numberOfGeometries)
+    public static List<Triangle> GetTriangles(
+        GeometryRecord geometryRecord,
+        double[] translation = null,
+        double[] scale = null)
     {
-        var result1 = new List<Triangle>();
-        // Do special treatment
-        for (var i = 0; i < numberOfGeometries; i++) {
-            var geom = GetGeometry(geometry, i);
-            var shader = shadercolors.ToShader(i);
-            var shaderColor = ShaderColors.ToShaderColors(shader);
 
-            var geometryRecord = new GeometryRecord(batchId) {
-                Geometry = geom,
-                Shader = shaderColor,
-                Radius = radius
-            };
-            result1.AddRange(geometryRecord.GetTriangles(translation, scale));
-        }
-        return result1;
+        Console.WriteLine($"Processing GeometryRecord with BatchId={geometryRecord.BatchId}, SourceId={geometryRecord.SourceId}, Shader={geometryRecord.Shader}, Radius={geometryRecord.Radius}, Labels={geometryRecord.Labels}");
+        
+        Console.WriteLine($"Processing GeometryRecord Labels=[{geometryRecord.Labels}]");
+        
+        return GetTriangles(
+            geometryRecord.Geometry,
+            geometryRecord.BatchId,
+            translation,
+            scale,
+            geometryRecord.Shader,
+            geometryRecord.Radius,
+            textureMapping: "",
+            geometryProperties: "",
+            textureImageData: null,
+            textureMimeType: "",
+            textures: null,
+            labels: geometryRecord.Labels);
     }
 
     private static List<GeometryTexture> GetTextureSets(string textureMapping, byte[] textureImageData, string textureMimeType, List<GeometryTexture> textures)
@@ -135,7 +147,7 @@ public static class GeometryProcessor
             && textureSets.Any(texture => texture.IsValid());
     }
 
-    private static List<Triangle> GetTexturedTriangles(Geometry geometry, int batchId, double[] translation, double[] scale, string geometryProperties, List<GeometryTexture> textureSets)
+    private static List<Triangle> GetTexturedTriangles(Geometry geometry, int batchId, double[] translation, double[] scale, string geometryProperties, List<GeometryTexture> textureSets, string labels = null)
     {
         var parsedTextureSets = textureSets
             .Where(texture => texture.IsValid())
@@ -147,7 +159,7 @@ public static class GeometryProcessor
             .ToList();
 
         if (parsedTextureSets.Count == 0) {
-            return [];
+            return new List<Triangle>();
         }
 
         var objectIdsByGeometryIndex = ParseGeometryObjectIds(geometryProperties);
@@ -157,13 +169,22 @@ public static class GeometryProcessor
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToList();
 
+    
         var sourcePolygons = GetGeometries(geometry);
+        var surfaceLabels = ParseSurfaceLabels(labels);
+
+        Console.WriteLine($"Parsed labels: {string.Join(",", surfaceLabels)}");
+        Console.WriteLine($"Polygon count : {sourcePolygons.Count}");
+
         var relativePolygons = GetRelativePolygons(sourcePolygons, translation, scale);
         var allTriangles = new List<Triangle>();
 
         for (var i = 0; i < relativePolygons.Count; i++) {
             var relativePolygon = relativePolygons[i];
-            var trianglesForPolygon = GetTrianglesForPolygon(relativePolygon, batchId);
+            var trianglesForPolygon = GetTrianglesForPolygon(
+                relativePolygon,
+                batchId,
+                GetSurfaceId(surfaceLabels, i));
 
             var objectId = ResolveObjectId(objectIdsByGeometryIndex, mappingObjectIds, i);
             var isTextured = false;
@@ -251,16 +272,16 @@ public static class GeometryProcessor
         public Dictionary<string, List<List<Vector2>>> TextureMappings { get; set; } = [];
     }
 
-    private static List<Triangle> GetTrianglesForPolygon(Polygon polygon, int batchId)
+    private static List<Triangle> GetTrianglesForPolygon(Polygon polygon, int batchId, int surfaceId = 0)
     {
         if (polygon.ExteriorRing.Points.Count == 4 && polygon.InteriorRings.Count == 0) {
-            return [GetTriangle(polygon, batchId)];
+            return [GetTriangle(polygon, batchId, surfaceId)];
         }
 
         var multipolygon = new MultiPolygon(new List<Polygon> { polygon });
         var triangulated = Triangulator.Triangulate(multipolygon);
         var triangles = ((MultiPolygon)triangulated).Geometries;
-        return GetTriangles(batchId, null, triangles);
+        return GetTriangles(batchId, null, triangles, surfaceId);
     }
 
     private static Dictionary<string, Vector2> GetTextureCoordinateLookup(Polygon polygon, List<List<Vector2>> polygonTextureCoordinates)
@@ -386,6 +407,210 @@ public static class GeometryProcessor
         return $"{x}|{y}|{z}";
     }
 
+    private static List<Triangle> GetTrianglesFromPolygonGeometry(
+        Geometry geometry,
+        int batchId,
+        double[] translation = null,
+        double[] scale = null,
+        ShaderColors shadercolors = null,
+        string labels = null)
+    {
+        var sourcePolygons = GetGeometries(geometry);
+
+        var surfaceLabels = ParseSurfaceLabels(labels);
+
+        //Console.WriteLine($"surfaceLabels.Length = {surfaceLabels.Length}");
+
+        //if (surfaceLabels.Length > 0)
+        //{
+        //    //Console.WriteLine("surfaceLabels = " + string.Join(",", surfaceLabels));
+        //}
+
+        var result = new List<Triangle>();
+        var globalTriangleIndex = 0;
+
+        for (var polygonIndex = 0; polygonIndex < sourcePolygons.Count; polygonIndex++) {
+            var polygon = sourcePolygons[polygonIndex];
+
+
+            var surfaceId = GetSurfaceId(surfaceLabels, polygonIndex);
+
+            //Console.WriteLine($"polygon={polygonIndex} surfaceId={surfaceId}");
+
+            var trianglePolygons = TriangulateSinglePolygon(
+                polygon,
+                translation,
+                scale);
+
+            foreach (var trianglePolygon in trianglePolygons) {
+                var triangle = GetTriangle(
+                    trianglePolygon,
+                    batchId,
+                    surfaceId);
+
+                if (triangle != null && shadercolors != null) {
+                    ApplyShader(
+                        triangle,
+                        shadercolors,
+                        sourcePolygons.Count,
+                        polygonIndex,
+                        globalTriangleIndex);
+                }
+
+                if (triangle != null) {
+                    result.Add(triangle);
+                    globalTriangleIndex++;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static void ApplyShader(
+        Triangle triangle,
+        ShaderColors shadercolors,
+        int sourcePolygonCount,
+        int sourcePolygonIndex,
+        int globalTriangleIndex)
+    {
+        if (shadercolors == null) {
+            return;
+        }
+
+        if (shadercolors.Count() == sourcePolygonCount) {
+            triangle.Shader = shadercolors.ToShader(sourcePolygonIndex);
+            return;
+        }
+
+        if (globalTriangleIndex < shadercolors.Count()) {
+            triangle.Shader = shadercolors.ToShader(globalTriangleIndex);
+        }
+    }
+
+    private static List<Triangle> BuildTrianglesFromPolygons(
+        List<Polygon> polygons,
+        int batchId,
+        int surfaceId)
+    {
+        var result = new List<Triangle>();
+
+        foreach (var polygon in polygons) {
+            var triangle = GetTriangle(
+                polygon,
+                batchId,
+                surfaceId);
+
+            if (triangle != null)
+                result.Add(triangle);
+        }
+
+        return result;
+    }
+
+    private static List<Polygon> TriangulateSinglePolygon(
+        Polygon polygon,
+        double[] translation = null,
+        double[] scale = null)
+    {
+        var relativePolygon = GetRelativePolygon(
+            polygon,
+            translation,
+            scale);
+
+        if (IsTriangulated(new List<Polygon> { relativePolygon })) {
+            return new List<Polygon> { relativePolygon };
+        }
+
+        var multiPolygon = new MultiPolygon(
+            new List<Polygon> { relativePolygon });
+
+        var triangles = Triangulator.Triangulate(multiPolygon);
+
+        return ((MultiPolygon)triangles).Geometries;
+    }
+
+    private static int GetSurfaceId(int[] surfaceLabels, int polygonIndex)
+    {
+        //Console.WriteLine($"Length={surfaceLabels.Length}, index={polygonIndex}");
+
+        if (polygonIndex >= 0 && polygonIndex < surfaceLabels.Length)
+        {
+            //Console.WriteLine($"RETURN {surfaceLabels[polygonIndex]}");
+            return surfaceLabels[polygonIndex];
+        }
+
+        //Console.WriteLine("RETURN 0");
+        return 0;
+    }
+
+    private static int[] ParseSurfaceLabels(string labels)
+    {
+        //Console.WriteLine($"RAW = [{labels}]");
+
+        if (string.IsNullOrWhiteSpace(labels))
+            return Array.Empty<int>();
+
+        labels = labels.Trim();
+
+        labels = labels.Trim('(', ')');
+
+        //Console.WriteLine($"TRIM = [{labels}]");
+
+        var colon = labels.IndexOf(':');
+
+        if (colon >= 0)
+        {
+            labels = labels[(colon + 1)..];
+        }
+
+        //Console.WriteLine($"DATA = [{labels}]");
+
+        var result = labels
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => int.Parse(s.Trim()))
+            .ToArray();
+
+        //Console.WriteLine($"ParseSurfaceLabels -> {result.Length} values");
+        //Console.WriteLine(string.Join(",", result));
+
+        return result;
+    }
+
+    private static Polygon GetRelativePolygon(
+        Polygon polygon,
+        double[] translation = null,
+        double[] scale = null)
+    {
+        var exteriorRing = new LinearRing();
+        var interiorRings = new List<LinearRing>();
+
+        foreach (var point in polygon.ExteriorRing.Points) {
+            exteriorRing.Points.Add(
+                ToRelativePoint(
+                    point,
+                    translation,
+                    scale));
+        }
+
+        foreach (var interiorRing in polygon.InteriorRings) {
+            var relativeInteriorRing = new LinearRing();
+
+            foreach (var point in interiorRing.Points) {
+                relativeInteriorRing.Points.Add(
+                    ToRelativePoint(
+                        point,
+                        translation,
+                        scale));
+            }
+
+            interiorRings.Add(relativeInteriorRing);
+        }
+
+        return new Polygon(
+            exteriorRing,
+            interiorRings);
+    }
 
     private static List<Polygon> GetTrianglesFromLines(MultiLineString line, float radius, double[] translation = null, double[] scale = null, int? tabularSegments = 64, int? radialSegments = 8)
     {
@@ -484,13 +709,13 @@ public static class GeometryProcessor
         return relativePolygons;
     }
 
-    private static List<Triangle> GetTriangles(int batchId, ShaderColors shadercolors, List<Polygon> geometries)
+    private static List<Triangle> GetTriangles(int batchId, ShaderColors shadercolors, List<Polygon> geometries, int surfaceId = 0)
     {
         var degenerated_triangles = 0;
         var allTriangles = new List<Triangle>();
         for (var i = 0; i < geometries.Count; i++) {
             var geometry = geometries[i];
-            var triangle = GetTriangle(geometry, batchId);
+            var triangle = GetTriangle(geometry, batchId, surfaceId);
 
             if (triangle != null && shadercolors != null) {
                 shadercolors.Validate(geometries.Count);
@@ -508,14 +733,14 @@ public static class GeometryProcessor
         return allTriangles;
     }
 
-    public static Triangle GetTriangle(Polygon geometry, int batchId)
+    public static Triangle GetTriangle(Polygon geometry, int batchId, int surfaceId = 0)
     {
         var pnts = geometry.ExteriorRing.Points;
         if (pnts.Count != 4) {
             throw new ArgumentOutOfRangeException($"Expected number of vertices in triangles: 4, actual: {pnts.Count}");
         }
 
-        var triangle = new Triangle(pnts[0], pnts[1], pnts[2], batchId);
+        var triangle = new Triangle(pnts[0], pnts[1], pnts[2], batchId, surfaceId);
 
         return triangle;
     }

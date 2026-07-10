@@ -423,7 +423,7 @@ public static class GlbCreator
         var normal = triangle.GetNormal();
         var prim = mesh.UsePrimitive(material);
         var vectors = triangle.ToVectors();
-        var indices = prim.AddTriangleWithBatchId(vectors, normal, triangle.GetBatchId());
+        var indices = prim.AddTriangleWithBatchId(vectors, normal, triangle.GetBatchId(),triangle.GetSurfaceId());
         return indices.Item1 > 0;
     }
 
@@ -432,7 +432,7 @@ public static class GlbCreator
         var normal = triangle.GetNormal();
         var prim = mesh.UsePrimitive(material);
         var vectors = triangle.ToVectors();
-        var indices = prim.AddTriangleWithFeatureId(vectors, normal, triangle.GetBatchId());
+        var indices = prim.AddTriangleWithFeatureId(vectors, normal, triangle.GetBatchId(), triangle.GetSurfaceId());
         return indices.Item1 > 0;
     }
 
@@ -441,7 +441,7 @@ public static class GlbCreator
         var normal = triangle.GetNormal();
         var prim = mesh.UsePrimitive(material);
         var vectors = triangle.ToVectors();
-        var indices = prim.AddTriangleWithBatchIdAndTexCoords(vectors, normal, triangle.GetBatchId(), textureCoordinates);
+        var indices = prim.AddTriangleWithBatchIdAndTexCoords(vectors, normal, triangle.GetBatchId(), triangle.GetSurfaceId(),textureCoordinates);
         return indices.Item1 > 0;
     }
 

@@ -22,6 +22,8 @@ public class GeometryRecord
 
     public float? Radius { get; set; }
 
+    public string Labels { get; set; }
+
     public long? SourceId { get; set; }
 
     public string TextureMapping { get; set; } = string.Empty;
@@ -53,7 +55,19 @@ public class GeometryRecord
             });
         }
 
-        var triangles = GeometryProcessor.GetTriangles(Geometry, BatchId, translation, scale, Shader, Radius, TextureMapping, GeometryProperties, TextureImageData, TextureMimeType, textures);
+        var triangles = GeometryProcessor.GetTriangles(
+            geometry: Geometry,
+            batchId: BatchId,
+            translation: translation,
+            scale: scale,
+            shadercolors: Shader,
+            radius: Radius,
+            textureMapping: TextureMapping,
+            geometryProperties: GeometryProperties,
+            textureImageData: TextureImageData,
+            textureMimeType: TextureMimeType,
+            textures: textures,
+            labels: Labels);
 
         return triangles;
     }

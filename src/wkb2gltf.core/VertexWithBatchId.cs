@@ -13,21 +13,27 @@ public struct VertexWithBatchId : IVertexCustom
 {
     public static implicit operator VertexWithBatchId(float batchId)
     {
-        return new VertexWithBatchId(batchId);
+        return new VertexWithBatchId(batchId, 0);
     }
 
-    public VertexWithBatchId(float batchId)
+    public VertexWithBatchId(float batchId, float surfaceId)
     {
         BatchId = batchId;
+        SurfaceId = surfaceId;
     }
 
     public const string CUSTOMATTRIBUTENAME = "_BATCHID";
+    public const string SURFACEID_ATTR = "_SURFACEID";
 
     public float BatchId;
+    public float SurfaceId;
 
     IEnumerable<KeyValuePair<string, AttributeFormat>> IVertexReflection.GetEncodingAttributes()
     {
         yield return new KeyValuePair<string, AttributeFormat>(CUSTOMATTRIBUTENAME, new AttributeFormat(DimensionType.SCALAR));
+
+        yield return new KeyValuePair<string, AttributeFormat>(SURFACEID_ATTR,new AttributeFormat(DimensionType.SCALAR));
+
     }
 
     public int MaxColors => 0;
@@ -48,12 +54,17 @@ public struct VertexWithBatchId : IVertexCustom
 
     public object GetCustomAttribute(string attributeName)
     {
-        return attributeName == CUSTOMATTRIBUTENAME ? (Object)BatchId : null;
+        if (attributeName == CUSTOMATTRIBUTENAME) return BatchId;
+        if (attributeName == SURFACEID_ATTR) return SurfaceId;
+
+        return null;
     }
 
     public bool TryGetCustomAttribute(string attribute, out object value)
     {
         if (attribute != CUSTOMATTRIBUTENAME) { value = null; return false; }
+
+        if (attribute == SURFACEID_ATTR) {value = SurfaceId; return true;}
         value = BatchId; return true;
     }
 

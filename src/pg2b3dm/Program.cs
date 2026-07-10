@@ -77,6 +77,7 @@ class Program
             inputTable.ShadersColumn = o.ShadersColumn;
             inputTable.AttributeColumns = o.AttributeColumns;
             inputTable.LodColumn = o.LodColumn;
+            inputTable.LabelsColumn = o.LabelsColumn;   
 
             var conn = new NpgsqlConnection(connectionString);
 
@@ -178,6 +179,7 @@ class Program
             Console.WriteLine($"Refinement: {refinement}");
             Console.WriteLine($"Keep projection: {keepProjection}");
             Console.WriteLine($"Subdivision scheme: {subdivisionScheme}");
+            Console.WriteLine($"Labels column: {o.LabelsColumn}");
 
             if (keepProjection && !useImplicitTiling) {
                 Console.WriteLine("Warning: keepProjection is only supported with implicit tiling.");

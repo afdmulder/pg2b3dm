@@ -8,98 +8,225 @@ namespace Wkb2Gltf.Extensions;
 
 public static class PrimitiveBuilderExtentionMethods
 {
-
-    // for creating glTF with featureId
-    public static (int, int, int) AddTriangleWithFeatureId(this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithFeatureId, VertexEmpty> prim, (Vector3, Vector3, Vector3) triangle, Vector3 normal, int featureId)
+    public static (int, int, int) AddTriangleWithFeatureId(
+        this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithFeatureId, VertexEmpty> prim,
+        (Vector3, Vector3, Vector3) triangle,
+        Vector3 normal,
+        int featureId)
     {
-        var vertices = GetVerticesWithFeatureId(triangle, normal, featureId);
-        var res = prim.AddTriangle(vertices[0], vertices[1], vertices[2]);
-        return res;
+        return prim.AddTriangleWithFeatureId(triangle, normal, featureId, 0);
     }
 
-    // for creating b3dm with batchId
-    public static (int, int, int) AddTriangleWithBatchId(this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithBatchId, VertexEmpty> prim, (Vector3, Vector3, Vector3) triangle, Vector3 normal, int batchid)
+    public static (int, int, int) AddTriangleWithFeatureId(
+        this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithFeatureId, VertexEmpty> prim,
+        (Vector3, Vector3, Vector3) triangle,
+        Vector3 normal,
+        int featureId,
+        int surfaceId)
     {
-        var vertices = GetVerticesWithBatchId(triangle, normal, batchid);
-        var res = prim.AddTriangle(vertices[0], vertices[1], vertices[2]);
-        return res;
+        var vertices = GetVerticesWithFeatureId(triangle, normal, featureId, surfaceId);
+        return prim.AddTriangle(vertices[0], vertices[1], vertices[2]);
     }
 
-    // for creating glTF with featureId + texture coordinates
-    public static (int, int, int) AddTriangleWithFeatureIdAndTexCoords(this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty> prim, (Vector3, Vector3, Vector3) triangle, Vector3 normal, int featureId, (Vector2, Vector2, Vector2) textureCoordinates)
+    public static (int, int, int) AddTriangleWithBatchId(
+        this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithBatchId, VertexEmpty> prim,
+        (Vector3, Vector3, Vector3) triangle,
+        Vector3 normal,
+        int batchId)
     {
-        var vertices = GetVerticesWithFeatureIdAndTexCoords(triangle, normal, featureId, textureCoordinates);
-        var res = prim.AddTriangle(vertices[0], vertices[1], vertices[2]);
-        return res;
+        return prim.AddTriangleWithBatchId(triangle, normal, batchId, 0);
     }
 
-    // for creating b3dm with batchId + texture coordinates
-    public static (int, int, int) AddTriangleWithBatchIdAndTexCoords(this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty> prim, (Vector3, Vector3, Vector3) triangle, Vector3 normal, int batchid, (Vector2, Vector2, Vector2) textureCoordinates)
+    public static (int, int, int) AddTriangleWithBatchId(
+        this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithBatchId, VertexEmpty> prim,
+        (Vector3, Vector3, Vector3) triangle,
+        Vector3 normal,
+        int batchId,
+        int surfaceId)
     {
-        var vertices = GetVerticesWithBatchIdAndTexCoords(triangle, normal, batchid, textureCoordinates);
-        var res = prim.AddTriangle(vertices[0], vertices[1], vertices[2]);
-        return res;
+        var vertices = GetVerticesWithBatchId(triangle, normal, batchId, surfaceId);
+        return prim.AddTriangle(vertices[0], vertices[1], vertices[2]);
     }
 
-    private static List<VertexBuilder<VertexPositionNormal, VertexWithBatchId, VertexEmpty>> GetVerticesWithBatchId((Vector3, Vector3, Vector3) triangle, Vector3 normal, int batchid)
+    public static (int, int, int) AddTriangleWithFeatureIdAndTexCoords(
+        this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty> prim,
+        (Vector3, Vector3, Vector3) triangle,
+        Vector3 normal,
+        int featureId,
+        (Vector2, Vector2, Vector2) textureCoordinates)
     {
-        var vb0 = GetVertexBuilderWithBatchId(triangle.Item1, normal, batchid);
-        var vb1 = GetVertexBuilderWithBatchId(triangle.Item2, normal, batchid);
-        var vb2 = GetVertexBuilderWithBatchId(triangle.Item3, normal, batchid);
-        return new List<VertexBuilder<VertexPositionNormal, VertexWithBatchId, VertexEmpty>>() { vb0, vb1, vb2 };
+        return prim.AddTriangleWithFeatureIdAndTexCoords(
+            triangle,
+            normal,
+            featureId,
+            0,
+            textureCoordinates);
     }
 
-    private static VertexBuilder<VertexPositionNormal, VertexWithBatchId, VertexEmpty> GetVertexBuilderWithBatchId(Vector3 position, Vector3 normal, int batchid)
+    public static (int, int, int) AddTriangleWithFeatureIdAndTexCoords(
+        this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty> prim,
+        (Vector3, Vector3, Vector3) triangle,
+        Vector3 normal,
+        int featureId,
+        int surfaceId,
+        (Vector2, Vector2, Vector2) textureCoordinates)
     {
-        var vp0 = new VertexPositionNormal(position, normal);
-        var vb0 = new VertexBuilder<VertexPositionNormal, VertexWithBatchId, VertexEmpty>(vp0, batchid);
-        return vb0;
+        var vertices = GetVerticesWithFeatureIdAndTexCoords(
+            triangle,
+            normal,
+            featureId,
+            surfaceId,
+            textureCoordinates);
+
+        return prim.AddTriangle(vertices[0], vertices[1], vertices[2]);
     }
 
-    private static List<VertexBuilder<VertexPositionNormal, VertexWithFeatureId, VertexEmpty>> GetVerticesWithFeatureId((Vector3, Vector3, Vector3) triangle, Vector3 normal, int featureid)
+    public static (int, int, int) AddTriangleWithBatchIdAndTexCoords(
+        this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty> prim,
+        (Vector3, Vector3, Vector3) triangle,
+        Vector3 normal,
+        int batchId,
+        (Vector2, Vector2, Vector2) textureCoordinates)
     {
-        var vb0 = GetVertexBuilderWithFeatureId(triangle.Item1, normal, featureid);
-        var vb1 = GetVertexBuilderWithFeatureId(triangle.Item2, normal, featureid);
-        var vb2 = GetVertexBuilderWithFeatureId(triangle.Item3, normal, featureid);
-        return new List<VertexBuilder<VertexPositionNormal, VertexWithFeatureId, VertexEmpty>>() { vb0, vb1, vb2 };
+        return prim.AddTriangleWithBatchIdAndTexCoords(
+            triangle,
+            normal,
+            batchId,
+            0,
+            textureCoordinates);
     }
 
-    private static VertexBuilder<VertexPositionNormal, VertexWithFeatureId, VertexEmpty> GetVertexBuilderWithFeatureId(Vector3 position, Vector3 normal, int featureid)
+    public static (int, int, int) AddTriangleWithBatchIdAndTexCoords(
+        this PrimitiveBuilder<MaterialBuilder, VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty> prim,
+        (Vector3, Vector3, Vector3) triangle,
+        Vector3 normal,
+        int batchId,
+        int surfaceId,
+        (Vector2, Vector2, Vector2) textureCoordinates)
     {
-        var vp0 = new VertexPositionNormal(position, normal);
-        var vb0 = new VertexBuilder<VertexPositionNormal, VertexWithFeatureId, VertexEmpty>(vp0, featureid);
-        return vb0;
+        var vertices = GetVerticesWithBatchIdAndTexCoords(
+            triangle,
+            normal,
+            batchId,
+            surfaceId,
+            textureCoordinates);
+
+        return prim.AddTriangle(vertices[0], vertices[1], vertices[2]);
     }
 
-    private static List<VertexBuilder<VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty>> GetVerticesWithFeatureIdAndTexCoords((Vector3, Vector3, Vector3) triangle, Vector3 normal, int featureId, (Vector2, Vector2, Vector2) textureCoordinates)
+    private static List<VertexBuilder<VertexPositionNormal, VertexWithFeatureId, VertexEmpty>>
+        GetVerticesWithFeatureId(
+            (Vector3, Vector3, Vector3) triangle,
+            Vector3 normal,
+            int featureId,
+            int surfaceId)
     {
-        var vb0 = GetVertexBuilderWithFeatureIdAndTexCoords(triangle.Item1, normal, featureId, textureCoordinates.Item1);
-        var vb1 = GetVertexBuilderWithFeatureIdAndTexCoords(triangle.Item2, normal, featureId, textureCoordinates.Item2);
-        var vb2 = GetVertexBuilderWithFeatureIdAndTexCoords(triangle.Item3, normal, featureId, textureCoordinates.Item3);
-        return new List<VertexBuilder<VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty>>() { vb0, vb1, vb2 };
+        return new()
+        {
+            GetVertexBuilderWithFeatureId(triangle.Item1, normal, featureId, surfaceId),
+            GetVertexBuilderWithFeatureId(triangle.Item2, normal, featureId, surfaceId),
+            GetVertexBuilderWithFeatureId(triangle.Item3, normal, featureId, surfaceId)
+        };
     }
 
-    private static List<VertexBuilder<VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty>> GetVerticesWithBatchIdAndTexCoords((Vector3, Vector3, Vector3) triangle, Vector3 normal, int batchid, (Vector2, Vector2, Vector2) textureCoordinates)
+    private static List<VertexBuilder<VertexPositionNormal, VertexWithBatchId, VertexEmpty>>
+        GetVerticesWithBatchId(
+            (Vector3, Vector3, Vector3) triangle,
+            Vector3 normal,
+            int batchId,
+            int surfaceId)
     {
-        var vb0 = GetVertexBuilderWithBatchIdAndTexCoords(triangle.Item1, normal, batchid, textureCoordinates.Item1);
-        var vb1 = GetVertexBuilderWithBatchIdAndTexCoords(triangle.Item2, normal, batchid, textureCoordinates.Item2);
-        var vb2 = GetVertexBuilderWithBatchIdAndTexCoords(triangle.Item3, normal, batchid, textureCoordinates.Item3);
-        return new List<VertexBuilder<VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty>>() { vb0, vb1, vb2 };
+        return new()
+        {
+            GetVertexBuilderWithBatchId(triangle.Item1, normal, batchId, surfaceId),
+            GetVertexBuilderWithBatchId(triangle.Item2, normal, batchId, surfaceId),
+            GetVertexBuilderWithBatchId(triangle.Item3, normal, batchId, surfaceId)
+        };
     }
 
-    private static VertexBuilder<VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty> GetVertexBuilderWithFeatureIdAndTexCoords(Vector3 position, Vector3 normal, int featureId, Vector2 textureCoordinate)
+    private static List<VertexBuilder<VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty>>
+        GetVerticesWithFeatureIdAndTexCoords(
+            (Vector3, Vector3, Vector3) triangle,
+            Vector3 normal,
+            int featureId,
+            int surfaceId,
+            (Vector2, Vector2, Vector2) textureCoordinates)
     {
-        var vp0 = new VertexPositionNormal(position, normal);
-        var vt0 = new VertexWithFeatureIdTexture(featureId, textureCoordinate);
-        var vb0 = new VertexBuilder<VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty>(vp0, vt0);
-        return vb0;
+        return new()
+        {
+            GetVertexBuilderWithFeatureIdAndTexCoords(triangle.Item1, normal, featureId, surfaceId, textureCoordinates.Item1),
+            GetVertexBuilderWithFeatureIdAndTexCoords(triangle.Item2, normal, featureId, surfaceId, textureCoordinates.Item2),
+            GetVertexBuilderWithFeatureIdAndTexCoords(triangle.Item3, normal, featureId, surfaceId, textureCoordinates.Item3)
+        };
     }
 
-    private static VertexBuilder<VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty> GetVertexBuilderWithBatchIdAndTexCoords(Vector3 position, Vector3 normal, int batchid, Vector2 textureCoordinate)
+    private static List<VertexBuilder<VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty>>
+        GetVerticesWithBatchIdAndTexCoords(
+            (Vector3, Vector3, Vector3) triangle,
+            Vector3 normal,
+            int batchId,
+            int surfaceId,
+            (Vector2, Vector2, Vector2) textureCoordinates)
     {
-        var vp0 = new VertexPositionNormal(position, normal);
-        var vt0 = new VertexWithBatchIdTexture(batchid, textureCoordinate);
-        var vb0 = new VertexBuilder<VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty>(vp0, vt0);
-        return vb0;
+        return new()
+        {
+            GetVertexBuilderWithBatchIdAndTexCoords(triangle.Item1, normal, batchId, surfaceId, textureCoordinates.Item1),
+            GetVertexBuilderWithBatchIdAndTexCoords(triangle.Item2, normal, batchId, surfaceId, textureCoordinates.Item2),
+            GetVertexBuilderWithBatchIdAndTexCoords(triangle.Item3, normal, batchId, surfaceId, textureCoordinates.Item3)
+        };
+    }
+
+    private static VertexBuilder<VertexPositionNormal, VertexWithFeatureId, VertexEmpty>
+        GetVertexBuilderWithFeatureId(
+            Vector3 position,
+            Vector3 normal,
+            int featureId,
+            int surfaceId)
+    {
+        var vp = new VertexPositionNormal(position, normal);
+        var vt = new VertexWithFeatureId(featureId, surfaceId);
+
+        return new VertexBuilder<VertexPositionNormal, VertexWithFeatureId, VertexEmpty>(vp, vt);
+    }
+
+    private static VertexBuilder<VertexPositionNormal, VertexWithBatchId, VertexEmpty>
+        GetVertexBuilderWithBatchId(
+            Vector3 position,
+            Vector3 normal,
+            int batchId,
+            int surfaceId)
+    {
+        var vp = new VertexPositionNormal(position, normal);
+        var vt = new VertexWithBatchId(batchId, surfaceId);
+
+        return new VertexBuilder<VertexPositionNormal, VertexWithBatchId, VertexEmpty>(vp, vt);
+    }
+
+    private static VertexBuilder<VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty>
+        GetVertexBuilderWithFeatureIdAndTexCoords(
+            Vector3 position,
+            Vector3 normal,
+            int featureId,
+            int surfaceId,
+            Vector2 textureCoordinate)
+    {
+        var vp = new VertexPositionNormal(position, normal);
+        var vt = new VertexWithFeatureIdTexture(featureId, surfaceId, textureCoordinate);
+
+        return new VertexBuilder<VertexPositionNormal, VertexWithFeatureIdTexture, VertexEmpty>(vp, vt);
+    }
+
+    private static VertexBuilder<VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty>
+        GetVertexBuilderWithBatchIdAndTexCoords(
+            Vector3 position,
+            Vector3 normal,
+            int batchId,
+            int surfaceId,
+            Vector2 textureCoordinate)
+    {
+        var vp = new VertexPositionNormal(position, normal);
+        var vt = new VertexWithBatchIdTexture(batchId, surfaceId, textureCoordinate);
+
+        return new VertexBuilder<VertexPositionNormal, VertexWithBatchIdTexture, VertexEmpty>(vp, vt);
     }
 }

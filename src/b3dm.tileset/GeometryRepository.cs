@@ -38,9 +38,9 @@ public static class GeometryRepository
         return result;
     }
 
-    public static List<GeometryRecord> GetGeometrySubset(NpgsqlConnection conn, string geometry_table, string geometry_column, double[] bbox, int source_epsg, int target_srs, string shaderColumn = "", string attributesColumns = "", string query = "", string radiusColumn = "", bool keepProjection = false, string idColumn = "", bool includeTextures = false)
+    public static List<GeometryRecord> GetGeometrySubset(NpgsqlConnection conn, string geometry_table, string geometry_column, double[] bbox, int source_epsg, int target_srs, string shaderColumn = "", string attributesColumns = "", string query = "", string radiusColumn = "", string labelsColumn = "", bool keepProjection = false,string idColumn = "", bool includeTextures = false)
     {
-        var sqlselect = GetSqlSelect(geometry_column, shaderColumn, attributesColumns, radiusColumn, target_srs, idColumn);
+        var sqlselect = GetSqlSelect(geometry_column, shaderColumn, attributesColumns, radiusColumn, target_srs, idColumn, labelsColumn);
         var sqlFrom = "FROM " + geometry_table;
 
         // todo: fix unit test when there is no z
@@ -49,7 +49,10 @@ public static class GeometryRepository
         var sqlWhere = GetWhere(geometry_column, points.fromPoint, points.toPoint, query, source_epsg, keepProjection);
         var sql = sqlselect + sqlFrom + " where " + sqlWhere;
 
-        var geometries = GetGeometries(conn, shaderColumn, attributesColumns, sql, radiusColumn, idColumn);
+        Console.WriteLine(sql);
+
+
+        var geometries = GetGeometries(conn, shaderColumn, attributesColumns, sql, radiusColumn, labelsColumn, idColumn);
         if (includeTextures) {
             EnrichWithTextures(conn, geometries);
         }
@@ -88,7 +91,7 @@ public static class GeometryRepository
         return where;
     }
 
-    public static string GetSqlSelect(string geometry_column, string shaderColumn, string attributesColumns, string radiusColumn, int target_srs, string idColumn = "")
+    public static string GetSqlSelect(string geometry_column, string shaderColumn, string attributesColumns, string radiusColumn, int target_srs, string idColumn = "", string labelsColumn = "")
     {
         var g = GetGeometryColumn(geometry_column, target_srs);
         var sqlselect = $"SELECT ST_AsBinary({g})";
@@ -104,6 +107,9 @@ public static class GeometryRepository
         if (radiusColumn != String.Empty) {
             sqlselect = $"{sqlselect}, {radiusColumn} ";
         }
+        if (labelsColumn != String.Empty) {
+            sqlselect = $"{sqlselect}, {labelsColumn} ";
+        }
 
         return sqlselect;
     }
@@ -113,7 +119,7 @@ public static class GeometryRepository
         return $"st_transform({geometry_column}, {target_srs})";
     }
 
-    public static List<GeometryRecord> GetGeometries(NpgsqlConnection conn, string shaderColumn, string attributesColumns, string sql, string radiusColumn, string idColumn = "")
+    public static List<GeometryRecord> GetGeometries(NpgsqlConnection conn, string shaderColumn, string attributesColumns, string sql, string radiusColumn, string labelsColumn, string idColumn = "")
     {
         var geometries = new List<GeometryRecord>();
         conn.Open();
@@ -123,6 +129,7 @@ public static class GeometryRepository
         var shadersColumnId = int.MinValue;
         var radiusColumnId = int.MinValue;
         var idColumnId = int.MinValue;
+        var labelsColumnId = int.MinValue;
 
         if (attributesColumns != String.Empty) {
             var attributesColumnsList = attributesColumns.Split(',').ToList();
@@ -146,6 +153,18 @@ public static class GeometryRepository
                 radiusColumnId = FindField(reader, radiusColumn).Value;
             }
         }
+        if (labelsColumn != String.Empty) {
+            var fld = FindField(reader, labelsColumn);
+            if (fld.HasValue) {
+                labelsColumnId = fld.Value;
+            }
+        }
+
+        Console.WriteLine($"Found {reader.FieldCount} columns in the result set.");
+        Console.WriteLine($"Shader column: {shadersColumnId}, id: {idColumnId}");
+        Console.WriteLine($"Attributes columns: {attributesColumns}, ids: {string.Join(", ", attributesColumnIds.Values)}");
+        Console.WriteLine($"Radius column: {radiusColumn}, id: {radiusColumnId}");
+        Console.WriteLine($"Labels column: {labelsColumn}, id: {labelsColumnId}");
 
         var batchId = 0;
         while (reader.Read()) {
@@ -171,7 +190,12 @@ public static class GeometryRepository
                 var radius = reader.GetFieldValue<object>(radiusColumnId);
                 geometryRecord.Radius = Convert.ToSingle(radius);
             }
+            if (labelsColumn != string.Empty) {
+                geometryRecord.Labels =
+                    reader.GetString(labelsColumnId);
+            }
 
+            //Console.WriteLine($"Geometry record: batchId={geometryRecord.BatchId}, sourceId={geometryRecord.SourceId}, shader={geometryRecord.Shader}, attributes={string.Join(", ", geometryRecord.Attributes.Select(kv => kv.Key + "=" + kv.Value))}, radius={geometryRecord.Radius}, labels={geometryRecord.Labels}");
             geometries.Add(geometryRecord);
             batchId++;
         }

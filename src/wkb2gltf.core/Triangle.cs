@@ -10,18 +10,25 @@ public class Triangle
 {
     private readonly Point p0, p1, p2;
     private readonly int batchId;
+    private readonly int surfaceId;
 
-    public Triangle(Point p0, Point p1, Point p2, int BatchId)
+    public Triangle(Point p0, Point p1, Point p2, int BatchId, int surfaceId = 0)
     {
         this.p0 = p0;
         this.p1 = p1;
         this.p2 = p2;
         batchId = BatchId;
+        this.surfaceId = surfaceId;
     }
 
     public int GetBatchId()
     {
         return batchId;
+    }
+
+    public int GetSurfaceId()
+    {
+        return surfaceId;
     }
 
     public Point GetP0()

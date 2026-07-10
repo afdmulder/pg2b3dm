@@ -10,6 +10,7 @@ public class InputTable
     public string Query { get; set; } = string.Empty;
 
     public string LodColumn { get; set; } = string.Empty;
+    public string LabelsColumn { get; set; } = string.Empty;
     public string AttributeColumns { get; set; } = string.Empty;
     public int EPSGCode { get; set; }
     public bool Is3dCityDbV5OrHigher { get; set; }
